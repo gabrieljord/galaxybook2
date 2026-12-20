@@ -1,0 +1,39 @@
+#cloud-config
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  identity:
+    hostname: galaxy-book2
+    username: blujay
+    # Generate a real hash on Linux with: mkpasswd -m sha-512
+    # Placeholder password below is "ubuntu"
+    password: "$6$exDY1mhS4KUYCE/2$zmn9ToZwTKLhCw.b4/b.ZRTIZM30JZ4QrOQ2aOXJ8yk96xpcCof0kxKwuX1kqLG/ygbJ1f8wxED22bTL4F46P0"
+  ssh:
+    install-server: true
+    allow-pw: true
+  storage:
+    layout:
+      name: direct
+  late-commands:
+    - cp /cdrom/casper/vmlinuz /target/boot/vmlinuz-custom
+    - cp /cdrom/casper/sdm850-samsung-w737.dtb /target/boot/
+    - mkdir -p /target/lib/firmware/qcom
+    - cp -r /cdrom/firmware/qcom/* /target/lib/firmware/qcom/
+    - |
+      bash -c '
+        ROOT_UUID=$(blkid -s UUID -o value $(findmnt -n -o SOURCE /target))
+        INITRD=$(basename $(ls /target/boot/initrd.img-* | head -n 1))
+        cat <<EOF >> /target/etc/grub.d/40_custom
+
+      menuentry "Galaxy Book2 Custom" {
+        search --no-floppy --fs-uuid --set=root ${ROOT_UUID}
+        linux /boot/vmlinuz-custom root=UUID=${ROOT_UUID} ro efi=novamap clk_ignore_unused pd_ignore_unused console=tty0
+        initrd /boot/${INITRD}
+        devicetree /boot/sdm850-samsung-w737.dtb
+      }
+      EOF
+      '
+    - sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT="Galaxy Book2 Custom"/' /target/etc/default/grub
+    - curtin in-target --target=/target -- update-grub
