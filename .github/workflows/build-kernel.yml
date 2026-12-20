@@ -30,16 +30,21 @@ jobs:
           ./scripts/config --enable CONFIG_PHY_QCOM_QMP_USB
           ./scripts/config --enable CONFIG_PHY_QCOM_QUSB2
           make olddefconfig
+          grep -E '^(# )?CONFIG_(USB_DWC3|USB_DWC3_QCOM|PHY_QCOM_QMP_USB|PHY_QCOM_QUSB2)( is not set|=)' .config || true
 
       - name: Compile Kernel
         working-directory: linux
         run: |
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          make -j$(nproc) Image.gz
+          make -j$(nproc) Image.gz qcom/sdm850-samsung-w737.dtb
 
       - name: Upload Kernel Artifact
         uses: actions/upload-artifact@v4
         with:
           name: kernel-image-arm64
-          path: linux/arch/arm64/boot/Image.gz
+          include-hidden-files: true
+          path: |
+            linux/arch/arm64/boot/Image.gz
+            linux/arch/arm64/boot/dts/qcom/sdm850-samsung-w737.dtb
+            linux/.config
