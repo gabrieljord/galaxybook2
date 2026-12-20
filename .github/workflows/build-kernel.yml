@@ -1,0 +1,40 @@
+name: Compile ARM64 Kernel
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc-aarch64-linux-gnu flex bison libssl-dev bc libelf-dev libncurses5-dev wget
+
+      - name: Configure Kernel
+        run: |
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          make defconfig
+          ./scripts/config --enable CONFIG_USB_DWC3_QCOM
+          ./scripts/config --enable CONFIG_PHY_QCOM_QMP_USB
+          ./scripts/config --enable CONFIG_PHY_QCOM_QUSB2
+          make olddefconfig
+
+      - name: Compile Kernel
+        run: |
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          make -j$(nproc) Image.gz
+
+      - name: Upload Kernel Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-image-arm64
+          path: arch/arm64/boot/Image.gz
