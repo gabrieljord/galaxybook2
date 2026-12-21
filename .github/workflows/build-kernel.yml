@@ -60,7 +60,10 @@ jobs:
           ./scripts/config --enable CONFIG_OVERLAY_FS
           ./scripts/config --enable CONFIG_SQUASHFS_LZO
           ./scripts/config --enable CONFIG_SQUASHFS_LZ4
-
+          ./scripts/config --enable CONFIG_SQUASHFS_LZO
+          ./scripts/config --enable CONFIG_SQUASHFS_LZ4
+          ./scripts/config --enable CONFIG_SQUASHFS_XATTR
+          
           # 4. Framebuffer Display (makes tty0 / Ubuntu installer visible)
           ./scripts/config --enable CONFIG_DRM
           ./scripts/config --enable CONFIG_DRM_FBDEV_EMULATION
