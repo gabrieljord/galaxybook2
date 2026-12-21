@@ -26,12 +26,29 @@ jobs:
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
           make defconfig
-          # Framebuffer Display (makes tty0 / Ubuntu installer / initramfs visible)
-          ./scripts/config --enable CONFIG_SYSFB_SIMPLEFB
-          ./scripts/config --enable CONFIG_DRM_SIMPLEDRM
-          ./scripts/config --enable CONFIG_FRAMEBUFFER_CONSOLE
+          # 1. USB Controller, PHYs, and USB Flash Drive Storage
+          ./scripts/config --enable CONFIG_TYPEC
+          ./scripts/config --enable CONFIG_USB_ROLE_SWITCH
+          ./scripts/config --enable CONFIG_USB_DWC3
+          ./scripts/config --enable CONFIG_USB_DWC3_QCOM
+          ./scripts/config --enable CONFIG_PHY_QCOM_QMP
+          ./scripts/config --enable CONFIG_PHY_QCOM_QMP_COMBO
+          ./scripts/config --enable CONFIG_PHY_QCOM_QMP_USB
+          ./scripts/config --enable CONFIG_PHY_QCOM_QUSB2
+          ./scripts/config --enable CONFIG_USB_XHCI_HCD
+          ./scripts/config --enable CONFIG_USB_XHCI_PLATFORM
+          ./scripts/config --enable CONFIG_USB_STORAGE
+          ./scripts/config --enable CONFIG_USB_UAS
 
-          # Live USB Mounting (required by Ubuntu casper when initrd modules can't load)
+          # 2. Internal UFS Storage & PHY
+          ./scripts/config --enable CONFIG_SCSI
+          ./scripts/config --enable CONFIG_BLK_DEV_SD
+          ./scripts/config --enable CONFIG_SCSI_UFSHCD
+          ./scripts/config --enable CONFIG_SCSI_UFSHCD_PLATFORM
+          ./scripts/config --enable CONFIG_SCSI_UFSHCD_QCOM
+          ./scripts/config --enable CONFIG_PHY_QCOM_QMP_UFS
+
+          # 3. Live USB Mounting (required by Ubuntu casper without initrd modules)
           ./scripts/config --enable CONFIG_VFAT_FS
           ./scripts/config --enable CONFIG_NLS_CODEPAGE_437
           ./scripts/config --enable CONFIG_NLS_ISO8859_1
@@ -41,16 +58,17 @@ jobs:
           ./scripts/config --enable CONFIG_SQUASHFS_ZSTD
           ./scripts/config --enable CONFIG_OVERLAY_FS
 
-          # Internal UFS Storage (still pending as 1d84000.ufshc in your log)
-          ./scripts/config --enable CONFIG_SCSI
-          ./scripts/config --enable CONFIG_BLK_DEV_SD
-          ./scripts/config --enable CONFIG_SCSI_UFSHCD
-          ./scripts/config --enable CONFIG_SCSI_UFSHCD_PLATFORM
-          ./scripts/config --enable CONFIG_SCSI_UFSHCD_QCOM
+          # 4. Framebuffer Display (makes tty0 / Ubuntu installer visible)
+          ./scripts/config --enable CONFIG_DRM
+          ./scripts/config --enable CONFIG_DRM_FBDEV_EMULATION
+          ./scripts/config --enable CONFIG_SYSFB_SIMPLEFB
+          ./scripts/config --enable CONFIG_DRM_SIMPLEDRM
+          ./scripts/config --enable CONFIG_FRAMEBUFFER_CONSOLE
 
           make olddefconfig
-          grep -E '^(# )?CONFIG_(USB_DWC3|USB_DWC3_QCOM|PHY_QCOM_QMP_USB|PHY_QCOM_QUSB2)( is not set|=)' .config || true
 
+          # Verify nothing was silently downgraded to =m
+          grep -E "^CONFIG_(USB_DWC3_QCOM|PHY_QCOM_QMP_COMBO|PHY_QCOM_QMP_UFS|SCSI_UFSHCD_QCOM|DRM_SIMPLEDRM|VFAT_FS|SQUASHFS|OVERLAY_FS)=" .config
       - name: Compile Kernel
         working-directory: linux
         run: |
