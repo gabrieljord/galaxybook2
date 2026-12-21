@@ -77,8 +77,8 @@ jobs:
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
           make -j$(nproc) Image.gz modules qcom/sdm850-samsung-w737.dtb
-          make modules_install INSTALL_MOD_PATH=./mod_staging
-          (cd mod_staging && find lib -print0 | cpio --null -ov --format=newc | gzip -9 > ../modules.cpio.gz)
+          make modules_install INSTALL_MOD_PATH=./mod_staging/usr
+          (cd mod_staging && find usr -print0 | cpio --null -ov --format=newc | gzip -9 > ../modules.cpio.gz)
 
       - name: Upload Kernel Artifact
         uses: actions/upload-artifact@v4
