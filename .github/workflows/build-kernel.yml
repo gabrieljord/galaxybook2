@@ -18,7 +18,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential gcc-aarch64-linux-gnu flex bison libssl-dev bc libelf-dev libncurses5-dev wget
+          sudo apt-get install -y build-essential gcc-aarch64-linux-gnu flex bison libssl-dev bc libelf-dev libncurses5-dev wget cpio
 
       - name: Configure Kernel
         working-directory: linux
@@ -26,6 +26,7 @@ jobs:
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
           make defconfig
+
           # 1. USB Controller, PHYs, and USB Flash Drive Storage
           ./scripts/config --enable CONFIG_TYPEC
           ./scripts/config --enable CONFIG_USB_ROLE_SWITCH
@@ -45,7 +46,7 @@ jobs:
           ./scripts/config --enable CONFIG_BLK_DEV_SD
           ./scripts/config --enable CONFIG_SCSI_UFSHCD
           ./scripts/config --enable CONFIG_SCSI_UFSHCD_PLATFORM
-          ./scripts/config --enable CONFIG_SCSI_UFSHCD_QCOM
+          ./scripts/config --enable CONFIG_SCSI_UFS_QCOM
           ./scripts/config --enable CONFIG_PHY_QCOM_QMP_UFS
 
           # 3. Live USB Mounting (required by Ubuntu casper without initrd modules)
@@ -68,13 +69,16 @@ jobs:
           make olddefconfig
 
           # Verify nothing was silently downgraded to =m
-          grep -E "^CONFIG_(USB_DWC3_QCOM|PHY_QCOM_QMP_COMBO|PHY_QCOM_QMP_UFS|SCSI_UFSHCD_QCOM|DRM_SIMPLEDRM|VFAT_FS|SQUASHFS|OVERLAY_FS)=" .config
-      - name: Compile Kernel
+          grep -E "^CONFIG_(USB_DWC3_QCOM|PHY_QCOM_QMP_COMBO|PHY_QCOM_QMP_UFS|SCSI_UFS_QCOM|DRM_SIMPLEDRM|VFAT_FS|SQUASHFS|OVERLAY_FS)=" .config
+
+      - name: Compile Kernel & Package Modules
         working-directory: linux
         run: |
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          make -j$(nproc) Image.gz qcom/sdm850-samsung-w737.dtb
+          make -j$(nproc) Image.gz modules qcom/sdm850-samsung-w737.dtb
+          make modules_install INSTALL_MOD_PATH=./mod_staging
+          (cd mod_staging && find lib -print0 | cpio --null -ov --format=newc | gzip -9 > ../modules.cpio.gz)
 
       - name: Upload Kernel Artifact
         uses: actions/upload-artifact@v4
@@ -84,4 +88,5 @@ jobs:
           path: |
             linux/arch/arm64/boot/Image.gz
             linux/arch/arm64/boot/dts/qcom/sdm850-samsung-w737.dtb
+            linux/modules.cpio.gz
             linux/.config
