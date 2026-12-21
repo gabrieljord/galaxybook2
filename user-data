@@ -16,6 +16,8 @@ autoinstall:
   storage:
     layout:
       name: direct
+      match:
+        size: largest
   late-commands:
     - cp /cdrom/casper/vmlinuz /target/boot/vmlinuz-custom
     - cp /cdrom/casper/sdm850-samsung-w737.dtb /target/boot/
